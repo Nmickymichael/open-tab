@@ -254,11 +254,11 @@ async function runWriter(url: string, serviceKey: string, geminiKey: string) {
       const riskHold = isHighRisk(String(lead.headline) + " " + String(draft.title) + " " + String(draft.content).slice(0,1800));
       const independentlyVerified = !riskHold && corroborating.length >= 2 && material.length >= 900;
       const allSources = [{title:String(lead.source_name ?? "Primary reporting"),url:lead.source_url},...corroborating];
-      const finalContent = String(draft.content).replace(/\\n\\n## Sources and verification[\\s\\S]*$/,"") + sourceAttribution(lead.source_name ?? "Primary reporting",lead.source_url,corroborating);
+      const finalContent = String(draft.content).replace(/\n\n## Sources and verification[\s\S]*$/,"") + sourceAttribution(lead.source_name ?? "Primary reporting",lead.source_url,corroborating);
       const article = {
         title:String(draft.title).slice(0,180),slug,excerpt:String(draft.excerpt).slice(0,600),
         content:finalContent,category_id:categoryId,status:"review",published_at:null,
-        is_original:true,reading_time_minutes:Math.max(1,Math.ceil(finalContent.split(/\\s+/).length/220)),
+        is_original:true,reading_time_minutes:Math.max(1,Math.ceil(finalContent.split(/\s+/).length/220)),
         seo_title:String(draft.seo_title ?? draft.title).slice(0,180),
         seo_description:String(draft.seo_description ?? draft.excerpt).slice(0,320),
         source_url:lead.source_url,source_platform:lead.source_name ?? "External newsroom",
