@@ -145,7 +145,7 @@ async function independentCorroboration(url:string,serviceKey:string,lead:any):P
     const published=Date.parse(row.source_published_at);
     if(!Number.isFinite(published)||published>Date.now()+5*60*1000||Date.now()-published>36*60*60*1000)continue;
     const host=publisherHost(row.source_url);
-    if(!host||host===primaryHost||/news\.google\.com$/.test(host)||isSyndicatedCredit(row.source_name))continue;
+    if(!host||publisherGroup(host)===primaryGroup||/news\\.google\\.com$/.test(host)||isSyndicatedCredit(row.source_name))continue;
     const match=headlineOverlap(lead.headline,row.headline);
     if(match.common>=3&&match.score>=0.55)candidates.push({...row,host,match});
   }
