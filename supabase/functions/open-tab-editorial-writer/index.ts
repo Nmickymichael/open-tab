@@ -81,7 +81,7 @@ function uniqueSources(candidate: any): Array<{title:string,url:string}> {
 }
 async function groundedJson(apiKey: string, prompt: string): Promise<{data:any,sources:Array<{title:string,url:string}>}> {
   let lastError = "All grounded Gemini models failed";
-  for (const model of ["gemini-3.5-flash-lite","gemini-3.8-flash"]) {
+  for (const model of ["gemini-3.5-flash-lite","gemini-3.8-flash","gemini-2.5-flash"]) {
     const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent", {
       method:"POST", headers:{"Content-Type":"application/json","x-goog-api-key":apiKey},
       body:JSON.stringify({contents:[{parts:[{text:prompt}]}],tools:[{google_search:{}}],generationConfig:{temperature:0.25,responseMimeType:"application/json"}}),
