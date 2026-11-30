@@ -131,7 +131,7 @@ async function independentCorroboration(url:string,serviceKey:string,lead:any):P
   const response=await fetch(u,{headers:{apikey:serviceKey,Authorization:"Bearer "+serviceKey}});
   if(!response.ok)throw new Error("Could not load independent RSS evidence: "+response.status);
   const rows=await response.json();
-  const primaryHost=publisherHost(lead.source_url),candidates:any[]=[];
+  const primaryHost=publisherHost(lead.source_url),primaryGroup=publisherGroup(primaryHost),candidates:any[]=[];
   for(const row of rows) {
     if(row.id===lead.id||!row.source_url||!row.source_published_at)continue;
     const published=Date.parse(row.source_published_at);
@@ -145,12 +145,12 @@ async function independentCorroboration(url:string,serviceKey:string,lead:any):P
   const accepted:Array<{title:string,url:string}>=[];
   const seen=new Set<string>();
   for(const candidate of candidates) {
-    if(seen.has(candidate.host))continue;
+    if(seen.has(publisherGroup(candidate.host)))continue;
     try {
       const material=await sourceMaterial(candidate.source_url);
       const pageMatch=headlineOverlap(lead.headline,material);
       if(pageMatch.common<3||pageMatch.score<0.35)continue;
-      seen.add(candidate.host);
+      seen.add(publisherGroup(candidate.host));
       accepted.push({title:String(candidate.source_name||candidate.host).slice(0,180),url:candidate.source_url});
       if(accepted.length>=2)break;
     } catch(error) {
@@ -232,6 +232,8 @@ async function runWriter(url: string, serviceKey: string, geminiKey: string) {
       }
       const material = await sourceMaterial(lead.source_url);
       if(material.length<900)throw new Error("Primary source material is too limited for an original article");
+      const primaryMatch=headlineOverlap(lead.headline,material);
+      if(primaryMatch.common<3||primaryMatch.score<0.35)throw new Error("Primary source page does not corroborate the RSS headline");
       const corroborating = await independentCorroboration(url,serviceKey,lead);
       const draft = await generateArticle(geminiKey, lead, material);
       if (draft.reject) {
