@@ -1,4 +1,5 @@
 import "jsr:@supabase/functions-js/edge-runtime.d.ts";
+import { WHATSAPP_RSS_SOURCES } from "../_shared/newsroom-sources.ts";
 const reply=(body:unknown,status=200)=>new Response(JSON.stringify(body),{status,headers:{"Content-Type":"application/json","Cache-Control":"no-store"}});
 const regions=[
  {region:"Africa",q:'("Africa" OR Kenya OR Nigeria OR "South Africa" OR Ethiopia OR Ghana OR Tanzania OR Rwanda)'},
@@ -20,6 +21,7 @@ const RSS_SOURCES=[
  {name:"Channel News Asia",region:"Asia-Pacific",url:"https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml"},
  {name:"Dawn",region:"South Asia",url:"https://www.dawn.com/feeds/home"},
  {name:"ABC News Australia",region:"Asia-Pacific",url:"https://www.abc.net.au/news/feed/51120/rss.xml"},
+ ...WHATSAPP_RSS_SOURCES,
  {name:"Associated Press",region:"Americas / Global",url:"https://news.google.com/rss/search?q=site%3Aapnews.com+world&hl=en&gl=US&ceid=US%3Aen"}
 ];
 function decodeXml(value:string){return value.replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g,"$1").replace(/&amp;/g,"&").replace(/&lt;/g,"<").replace(/&gt;/g,">").replace(/&quot;/g,'"').replace(/&#39;/g,"'").trim()}
@@ -35,10 +37,10 @@ async function discover(url:string,key:string){
    return items.slice(0,20).map(block=>{
     const title=tagValue(block,"title"),link=tagValue(block,"link"),published=tagValue(block,"pubDate");
     const date=published?new Date(published):null;
-    const sourceTag=block.match(/<source[^>]*>([\\s\\S]*?)<\\/source>/i);
+    const sourceTag=block.match(/<source[^>]*>([\s\S]*?)<\/source>/i);
     const publishedMs=date&&!Number.isNaN(date.getTime())?date.getTime():0;
     return {headline:title.slice(0,500),source_name:sourceTag?decodeXml(sourceTag[1]):source.name,source_url:link,source_published_at:publishedMs?new Date(publishedMs).toISOString():null,region:source.region,story_date:day,status:"new",_publishedMs:publishedMs};
-   }).filter((row:any)=>row.headline&&/^https:\\/\\//i.test(row.source_url)&&row._publishedMs>=oldest&&row._publishedMs<=now+5*60*1000).map(({_publishedMs,...row}:any)=>row);
+   }).filter((row:any)=>row.headline&&/^https:\/\//i.test(row.source_url)&&row._publishedMs>=oldest&&row._publishedMs<=now+5*60*1000).map(({_publishedMs,...row}:any)=>row);
   }catch(error){console.warn("RSS source failed",source.name,error);return []}
  }));
  const leads:any[]=[];
@@ -68,7 +70,7 @@ async function health(url:string,key:string){
    const title="Daily publishing target missed · "+day,u=new URL(url+"/rest/v1/reader_notifications");
    u.search=new URLSearchParams({select:"id",user_id:"eq."+admin.id,title:"eq."+title,limit:"1"}).toString();
    const check=await fetch(u,{headers:{apikey:key,Authorization:"Bearer "+key}});
-   if(check.ok&&(await check.json()).length===0)await fetch(url+"/rest/v1/reader_notifications",{method:"POST",headers,body:JSON.stringify({user_id:admin.id,title,body:"No OPEN TAB news article was published by 18:00 EAT today. WATCH video publishing is active. Review the international story queue.",href:"/admin/publishing-health"})});
+   if(check.ok&&(await check.json()).length===0)await fetch(url+"/rest/v1/reader_notifications",{method:"POST",headers,body:JSON.stringify({user_id:admin.id,title,body:"No OPEN TAB news article was published by the 18:00 EAT today. WATCH video publishing is active. Review the international story queue.",href:"/admin/publishing-health"})});
   }
  }
  console.log("Publisher health check",JSON.stringify({day,status,articles,videos}));
