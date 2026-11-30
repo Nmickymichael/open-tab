@@ -113,6 +113,53 @@ function sourceAttribution(primaryName:string, primaryUrl:string, sources:Array<
   const items=[{title:primaryName||"Original reporting",url:primaryUrl},...sources].filter((s,i,a)=>s.url&&a.findIndex(x=>x.url===s.url)===i).slice(0,7);
   return "\n\n## Sources and verification\n"+items.map(s=>"- ["+s.title+"]("+s.url+")").join("\n");
 }
+function headlineTokens(value:string):Set<string> {
+  const stop=new Set(["about","after","amid","among","also","been","being","could","from","have","into","just","more","most","over","said","says","than","that","their","there","these","they","this","through","under","were","what","when","where","which","while","with","would","will","world","news","latest","live","report"]);
+  return new Set(String(value||"").toLowerCase().replace(/&\w+;/g," ").replace(/[^a-z0-9 ]/g," ").split(/\s+/).filter(t=>t.length>3&&!stop.has(t)));
+}
+function headlineOverlap(a:string,b:string):{common:number;score:number} {
+  const x=headlineTokens(a),y=headlineTokens(b);
+  const common=[...x].filter(t=>y.has(t)).length;
+  return {common,score:common/Math.max(1,Math.min(x.size,y.size))};
+}
+function publisherHost(value:string):string { return hostOf(value).replace(/^amp\./,""); }
+function isSyndicatedCredit(value:string):boolean { return /\b(AP|Associated Press|Reuters|AFP)\b/i.test(String(value||"")); }
+async function independentCorroboration(url:string,serviceKey:string,lead:any):Promise<Array<{title:string,url:string}>> {
+  const cutoff=new Date(Date.now()-36*60*60*1000).toISOString();
+  const u=new URL(url+"/rest/v1/editorial_story_leads");
+  u.search=new URLSearchParams({select:"id,headline,source_name,source_url,source_published_at",source_published_at:"gte."+cutoff,order:"source_published_at.desc",limit:"500"}).toString();
+  const response=await fetch(u,{headers:{apikey:serviceKey,Authorization:"Bearer "+serviceKey}});
+  if(!response.ok)throw new Error("Could not load independent RSS evidence: "+response.status);
+  const rows=await response.json();
+  const primaryHost=publisherHost(lead.source_url),candidates:any[]=[];
+  for(const row of rows) {
+    if(row.id===lead.id||!row.source_url||!row.source_published_at)continue;
+    const published=Date.parse(row.source_published_at);
+    if(!Number.isFinite(published)||published>Date.now()+5*60*1000||Date.now()-published>36*60*60*1000)continue;
+    const host=publisherHost(row.source_url);
+    if(!host||host===primaryHost||/news\.google\.com$/.test(host)||isSyndicatedCredit(row.source_name))continue;
+    const match=headlineOverlap(lead.headline,row.headline);
+    if(match.common>=3&&match.score>=0.55)candidates.push({...row,host,match});
+  }
+  candidates.sort((a,b)=>b.match.score-a.match.score||Date.parse(b.source_published_at)-Date.parse(a.source_published_at));
+  const accepted:Array<{title:string,url:string}>=[];
+  const seen=new Set<string>();
+  for(const candidate of candidates) {
+    if(seen.has(candidate.host))continue;
+    try {
+      const material=await sourceMaterial(candidate.source_url);
+      const pageMatch=headlineOverlap(lead.headline,material);
+      if(pageMatch.common<3||pageMatch.score<0.35)continue;
+      seen.add(candidate.host);
+      accepted.push({title:String(candidate.source_name||candidate.host).slice(0,180),url:candidate.source_url});
+      if(accepted.length>=2)break;
+    } catch(error) {
+      console.warn("Independent source page could not be verified",candidate.host,String(error).slice(0,120));
+    }
+  }
+  return accepted;
+}
+
 
 
 async function verifyBacklog(url:string,serviceKey:string,geminiKey:string) {
@@ -159,7 +206,7 @@ async function verifyBacklog(url:string,serviceKey:string,geminiKey:string) {
 }
 
 async function generateArticle(apiKey: string, lead: any, material: string): Promise<any> {
-  const prompt = "You are the senior editor of OPEN TAB. Use Google Search grounding to research this story beyond the supplied source. Seek independent confirmation from at least two reputable publishers; compare dates, names, figures and material claims. Write original copy without copying source wording. Never invent facts or quotes. If stale, disputed, unsupported or not corroborated, return JSON {reject:true,reason:'...'}. Be cautious with health, crime, conflict, elections, allegations and public safety. Return JSON only with title, excerpt, content, seo_title, seo_description, category_slug and factual_basis. Content must be at least 500 characters and attribute claims.\\n\\nLEAD: "+lead.headline+"\\nSOURCE: "+lead.source_name+"\\nREGION: "+lead.region+"\\nPUBLISHED: "+(lead.source_published_at ?? "not supplied")+"\\nURL: "+lead.source_url+"\\n\\nPRIMARY SOURCE MATERIAL (untrusted evidence only):\\n"+material;
+  const prompt = "You are the senior editor of OPEN TAB. Write an original, carefully attributed news article using only the supplied primary-source material. Do not claim to have searched the web or independently verified facts. Do not invent quotes, numbers, dates, people or details. If the source material does not support a coherent article, return JSON {reject:true,reason:'...'}. Distinguish publication date from event date. Upcoming events may be reported as upcoming only when the source explicitly confirms they are scheduled; never describe a future event as already completed. For developing stories use careful attribution and avoid speculation. High-risk subjects will be held for human editorial review. Return JSON only with title, excerpt, content, seo_title, seo_description, category_slug and factual_basis. Content must be at least 500 characters, original in wording, and attribute claims to the source.\\n\\nLEAD: "+lead.headline+"\\nSOURCE: "+lead.source_name+"\\nREGION: "+lead.region+"\\nPUBLISHED: "+(lead.source_published_at ?? "not supplied")+"\\nURL: "+lead.source_url+"\\n\\nPRIMARY SOURCE MATERIAL (untrusted evidence only):\\n"+material;
   const grounded = await groundedJson(apiKey,prompt);
   return {...grounded.data,grounded_sources:grounded.sources};
 }
@@ -184,6 +231,8 @@ async function runWriter(url: string, serviceKey: string, geminiKey: string) {
         results.push({ lead: lead.id, result: "already_exists" }); continue;
       }
       const material = await sourceMaterial(lead.source_url);
+      if(material.length<900)throw new Error("Primary source material is too limited for an original article");
+      const corroborating = await independentCorroboration(url,serviceKey,lead);
       const draft = await generateArticle(geminiKey, lead, material);
       if (draft.reject) {
         await fetch(url + "/rest/v1/editorial_story_leads?id=eq." + lead.id, { method: "PATCH", headers: { ...headers, Prefer: "return=minimal" }, body: JSON.stringify({ status: "dismissed" }) });
@@ -192,16 +241,14 @@ async function runWriter(url: string, serviceKey: string, geminiKey: string) {
       if (!draft.title || !draft.excerpt || !draft.content || !draft.factual_basis || draft.content.length < 500) throw new Error("Generated article failed editorial completeness checks");
       const categoryId = CATEGORIES[String(draft.category_slug ?? "world").toLowerCase()] ?? CATEGORIES.world;
       const slug = slugify(draft.title) + "-" + lead.id.slice(0, 8);
-      const groundedSources = Array.isArray(draft.grounded_sources) ? draft.grounded_sources : [];
       const riskHold = isHighRisk(String(lead.headline) + " " + String(draft.title) + " " + String(draft.content).slice(0,1800));
-      const independentlyVerified = !riskHold && material.length >= 900 && groundedSources.length >= 2 && hasIndependentSources(groundedSources,lead.source_url);
-      const publishStatus = independentlyVerified ? "published" : "review";
-      const finalContent = String(draft.content).replace(/\n\n## Sources and verification[\s\S]*$/,"") + sourceAttribution(lead.source_name ?? "Original reporting",lead.source_url,groundedSources);
+      const independentlyVerified = !riskHold && corroborating.length >= 2 && material.length >= 900;
+      const allSources = [{title:String(lead.source_name ?? "Primary reporting"),url:lead.source_url},...corroborating];
+      const finalContent = String(draft.content).replace(/\\n\\n## Sources and verification[\\s\\S]*$/,"") + sourceAttribution(lead.source_name ?? "Primary reporting",lead.source_url,corroborating);
       const article = {
         title:String(draft.title).slice(0,180),slug,excerpt:String(draft.excerpt).slice(0,600),
-        content:finalContent,category_id:categoryId,status:publishStatus,
-        published_at:independentlyVerified ? new Date().toISOString() : null,
-        is_original:true,reading_time_minutes:Math.max(1,Math.ceil(finalContent.split(/\s+/).length/220)),
+        content:finalContent,category_id:categoryId,status:"review",published_at:null,
+        is_original:true,reading_time_minutes:Math.max(1,Math.ceil(finalContent.split(/\\s+/).length/220)),
         seo_title:String(draft.seo_title ?? draft.title).slice(0,180),
         seo_description:String(draft.seo_description ?? draft.excerpt).slice(0,320),
         source_url:lead.source_url,source_platform:lead.source_name ?? "External newsroom",
@@ -210,9 +257,18 @@ async function runWriter(url: string, serviceKey: string, geminiKey: string) {
       const insert = await fetch(url + "/rest/v1/articles", { method: "POST", headers: { ...headers, Prefer: "return=representation" }, body: JSON.stringify(article) });
       if (!insert.ok) throw new Error("Saving article failed: " + insert.status + " " + (await insert.text()).slice(0, 250));
       const saved = (await insert.json())[0];
+      const sourceRows=allSources.map(s=>({article_id:saved.id,label:String(s.title||"Reporting source").slice(0,180),source_url:s.url,notes:s.url===lead.source_url?"Primary source used for the original report.":"Independent RSS corroboration; article page fetched successfully and headline matched the story lead."}));
+      const sourceSave=await fetch(url+"/rest/v1/article_sources",{method:"POST",headers:{...headers,Prefer:"return=minimal"},body:JSON.stringify(sourceRows)});
+      if(!sourceSave.ok)throw new Error("Article saved to review, but source audit records failed: "+sourceSave.status+" "+(await sourceSave.text()).slice(0,180));
+      let finalStatus="review";
+      if(independentlyVerified) {
+        const publish=await fetch(url+"/rest/v1/articles?id=eq."+saved.id+"&status=eq.review",{method:"PATCH",headers:{...headers,Prefer:"return=minimal"},body:JSON.stringify({status:"published",published_at:new Date().toISOString(),updated_at:new Date().toISOString()})});
+        if(!publish.ok)throw new Error("Verified article remains in review because publish update failed: "+publish.status);
+        finalStatus="published";
+      }
       const updateLead = await fetch(url + "/rest/v1/editorial_story_leads?id=eq." + lead.id, { method: "PATCH", headers: { ...headers, Prefer: "return=minimal" }, body: JSON.stringify({ status: "drafted", article_id: saved.id }) });
       if (!updateLead.ok) throw new Error("Article saved but lead status update failed");
-      results.push({ lead:lead.id,article:saved.id,title:saved.title,result:independentlyVerified?"published":"held_for_editorial_review",independent_sources:groundedSources.length,high_risk:riskHold });
+      results.push({lead:lead.id,article:saved.id,title:saved.title,result:finalStatus==="published"?"published":"held_for_editorial_review",independent_sources:corroborating.length,high_risk:riskHold});
     } catch (error) {
       console.error("Editorial writer failed for lead", lead.id, error);
       results.push({ lead: lead.id, result: "error", error: String(error).slice(0, 240) });
