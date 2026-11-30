@@ -4,40 +4,45 @@ The source register lives in `supabase/functions/_shared/newsroom-sources.ts`.
 
 ## Registered channels
 
-| Channel | Editorial desk | Automated route |
+| Channel | Editorial desk | Automated discovery route |
 |---|---|---|
 | The New York Times | World | WhatsApp reference only; commercial reuse requires permission |
 | BBC News | World | BBC World RSS |
-| TASTY FOOD RECIPES | Food & Living | WhatsApp reference only |
+| TASTY FOOD RECIPES | Food & Living | WhatsApp reference only; independently develop and test recipes |
 | TUKO.co.ke | Kenya & East Africa | Publisher RSS |
 | BBC Football | Sports | BBC Sport Football RSS |
-| Easy Cooking Tips | Food & Living | WhatsApp reference only |
+| Easy Cooking Tips | Food & Living | WhatsApp reference only; independently verify food safety |
+| Citizen Digital | Kenya & East Africa | Citizen Digital RSS |
+| Associated Press (AP News) | World | AP publisher feed on Flipboard |
+| Reuters | World | Google News site-filtered RSS (aggregated, not Reuters-owned) |
+| Al Jazeera English | World | Al Jazeera RSS |
+| The Verge | Technology | The Verge RSS |
+| The Star Kenya | Kenya & East Africa | WhatsApp reference only; no RSS route configured |
 
-## More sources researched for possible addition
+## Source identity and feed notes
 
-The following invite links were located in public channel directories or publisher-linked social posts. They are candidates for the registry, not yet approved or automatically ingested:
+WhatsApp invite links are stored as editorial references. A third-party directory badge is not sufficient proof that a channel is controlled by the named publisher. The AP, Reuters, Al Jazeera, The Verge and The Star WhatsApp destinations should be opened in WhatsApp and checked against each publisher's own website or verified social account before treating the channel itself as official.
 
-- Citizen Digital: https://whatsapp.com/channel/0029VafKpB3CRs1jqkwciN2w
-- Associated Press (AP News): https://whatsapp.com/channel/0029Va7Tv2j59PwNEyqGCi1y
-- Reuters: https://whatsapp.com/channel/0029Va993qu5q08m6Tl6jP0U
-- Al Jazeera English: https://whatsapp.com/channel/0029Va6hGTmE50UjvzZI2g2Q
-- The Verge: https://whatsapp.com/channel/0029Va6yFEkId7nEOdxynY0s
-
-Before enabling any candidate, verify the destination in WhatsApp, confirm publisher identity and check for an official publisher RSS/API route. Third-party directory badges alone do not prove that a channel is controlled by the named publisher.
-
-## Important WhatsApp limitation
-
-A public `whatsapp.com/channel/...` URL identifies a channel; it does not expose a supported, continuously pollable public-post API. Meta's documented Content Library API is a restricted research workflow, not the ordinary WhatsApp Business Cloud API. Do not scrape WhatsApp Web, automate a personal account, or bypass access controls.
-
-Only verified publisher RSS routes are polled automatically. Channel URLs are retained as editorial source references and manual story-lead references.
+The Reuters RSS route is a Google News query restricted to `site:reuters.com`; it is an aggregator feed, not a Reuters-owned RSS service. AP's configured RSS route is the Associated Press publisher's Flipboard top-stories feed. Citizen Digital, Al Jazeera English and The Verge have publisher-site RSS routes.
 
 ## Automated RSS routes currently enabled
 
 - BBC News: `https://feeds.bbci.co.uk/news/world/rss.xml`
 - TUKO.co.ke: `https://www.tuko.co.ke/?service=rss`
 - BBC Sport Football: `https://feeds.bbci.co.uk/sport/football/rss.xml`
+- Citizen Digital: `https://citizen.digital/feed.xml`
+- Associated Press (AP News): `https://flipboard.com/@associatedpress/top-stories-u7govdf1z.rss`
+- Reuters (aggregated via Google News): `https://news.google.com/rss/search?q=when:24h+site:reuters.com&ceid=US:en&hl=en-US&gl=US`
+- Al Jazeera English: `https://www.aljazeera.com/xml/rss/all.xml`
+- The Verge: `https://www.theverge.com/rss/index.xml`
 
-These feeds provide discovery leads, not permission to republish publisher copy or photography. The writer must create original copy, preserve source links and attribution, and use independently licensed imagery. The New York Times' RSS route is deliberately not enabled for commercial automated ingestion pending written permission.
+These feeds provide discovery leads, not permission to republish publisher copy or photography. OPEN TAB must create original copy, preserve source links and attribution, corroborate material claims, and use independently licensed imagery. The New York Times' RSS route is deliberately not enabled for commercial automated ingestion pending written permission.
+
+## WhatsApp access limitation
+
+A public `whatsapp.com/channel/...` URL identifies a channel; it does not expose a supported, continuously pollable public-post API. Meta's Content Library API is a restricted research workflow, not the ordinary WhatsApp Business Cloud API. Do not scrape WhatsApp Web, automate a personal account, or bypass access controls.
+
+Only configured RSS routes are polled automatically. WhatsApp URLs remain source references and manual story-lead references unless an authorised ingestion route becomes available.
 
 ## Food & Living rules
 
