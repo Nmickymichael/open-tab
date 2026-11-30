@@ -21,6 +21,13 @@ const RSS_SOURCES=[
  {name:"Channel News Asia",region:"Asia-Pacific",url:"https://www.channelnewsasia.com/api/v1/rss-outbound-feed?_format=xml"},
  {name:"Dawn",region:"South Asia",url:"https://www.dawn.com/feeds/home"},
  {name:"ABC News Australia",region:"Asia-Pacific",url:"https://www.abc.net.au/news/feed/51120/rss.xml"},
+ {name:"Sky News",region:"Europe / Global",url:"https://feeds.skynews.com/feeds/rss/world.xml"},
+ {name:"NPR World",region:"Americas / Global",url:"https://feeds.npr.org/1004/rss.xml"},
+ {name:"CBC News",region:"Americas / Global",url:"https://www.cbc.ca/webfeed/rss/rss-topstories"},
+ {name:"TechCrunch",region:"Technology / Global",url:"https://techcrunch.com/feed/"},
+ {name:"ESPN",region:"Sports / Global",url:"https://www.espn.com/espn/rss/news"},
+ {name:"Euronews",region:"Europe / Global",url:"https://www.euronews.com/rss"},
+ {name:"UN News",region:"International / Global",url:"https://news.un.org/feed/subscribe/en/news/all/rss.xml"},
  ...WHATSAPP_RSS_SOURCES,
  {name:"Associated Press",region:"Americas / Global",url:"https://news.google.com/rss/search?q=site%3Aapnews.com+world&hl=en&gl=US&ceid=US%3Aen"}
 ];
@@ -44,7 +51,7 @@ async function discover(url:string,key:string){
   }catch(error){console.warn("RSS source failed",source.name,error);return []}
  }));
  const leads:any[]=[];
- for(const batch of feeds)for(const row of batch){const normalized=row.headline.toLowerCase().replace(/[^a-z0-9]+/g," ").trim();if(!leads.some(x=>x.source_url===row.source_url||x.headline.toLowerCase().replace(/[^a-z0-9]+/g," ").trim()===normalized))leads.push(row);if(leads.length>=80)break}
+ for(const batch of feeds)for(const row of batch){const normalized=row.headline.toLowerCase().replace(/[^a-z0-9]+/g," ").trim();if(!leads.some(x=>x.source_url===row.source_url))leads.push(row);if(leads.length>=80)break}
  if(!leads.length)throw new Error("No eligible RSS story leads returned from the configured international newsrooms.");
  const leadsUrl=new URL(url+"/rest/v1/editorial_story_leads");
  leadsUrl.searchParams.set("on_conflict","source_url");
