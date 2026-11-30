@@ -80,24 +80,30 @@ function uniqueSources(candidate: any): Array<{title:string,url:string}> {
   return found;
 }
 async function groundedJson(apiKey: string, prompt: string): Promise<{data:any,sources:Array<{title:string,url:string}>}> {
-  let lastError = "All grounded Gemini models failed";
-  for (const model of ["gemini-3.5-flash-lite","gemini-3.6-flash","gemini-3.8-flash"]) {
-    const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent", {
-      method:"POST", headers:{"Content-Type":"application/json","x-goog-api-key":apiKey},
-      body:JSON.stringify({contents:[{parts:[{text:prompt}]}],tools:[{google_search:{}}],generationConfig:{temperature:0.25,responseMimeType:"application/json"}}),
-      signal:AbortSignal.timeout(35000)
-    });
-    const payload = await response.json();
-    if (response.ok) {
-      const candidate = payload?.candidates?.[0];
-      const raw = candidate?.content?.parts?.map((part:any)=>part.text ?? "").join("") ?? "";
-      if (!raw) throw new Error("Grounded Gemini returned no content");
-      return {data:JSON.parse(raw),sources:uniqueSources(candidate)};
+  // Free-tier-safe mode: text generation only. No Google Search grounding tool.
+  // A 429 is returned immediately; the hourly scheduler provides a slow retry cadence.
+  const model = "gemini-3.5-flash-lite";
+  const response = await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+model+":generateContent", {
+    method:"POST",
+    headers:{"Content-Type":"application/json","x-goog-api-key":apiKey},
+    body:JSON.stringify({
+      contents:[{parts:[{text:prompt}]}],
+      generationConfig:{temperature:0.25,responseMimeType:"application/json"}
+    }),
+    signal:AbortSignal.timeout(35000)
+  });
+  const payload = await response.json();
+  if (!response.ok) {
+    const detail = JSON.stringify(payload).slice(0,500);
+    if (response.status === 429) {
+      throw new Error("Gemini quota/rate limit (HTTP 429) on "+model+". No rapid fallback or retry was attempted. "+detail);
     }
-    lastError = "Gemini HTTP "+response.status+": "+JSON.stringify(payload).slice(0,300);
-    if (![429,500,502,503,504].includes(response.status)) break;
+    throw new Error("Gemini HTTP "+response.status+" on "+model+": "+detail);
   }
-  throw new Error(lastError);
+  const candidate = payload?.candidates?.[0];
+  const raw = candidate?.content?.parts?.map((part:any)=>part.text ?? "").join("") ?? "";
+  if (!raw) throw new Error("Gemini returned no content");
+  return {data:JSON.parse(raw),sources:[]};
 }
 function hasIndependentSources(sources:Array<{title:string,url:string}>, primaryUrl:string): boolean {
   const primary=hostOf(primaryUrl), domains=new Set(sources.map(s=>hostOf(s.url)).filter(Boolean));
