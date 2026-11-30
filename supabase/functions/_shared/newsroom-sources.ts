@@ -3,7 +3,7 @@ export type NewsroomSource = {
   name: string;
   whatsappChannelUrl: string;
   whatsappChannelId: string;
-  desk: "world" | "kenya" | "sports" | "food";
+  desk: "world" | "kenya" | "sports" | "food" | "technology" | "entertainment";
   region: string;
   ingestion: "meta_content_library_restricted" | "publisher_rss";
   rssUrl?: string;
@@ -14,10 +14,9 @@ export type NewsroomSource = {
 /**
  * OPEN TAB source register.
  *
- * WhatsApp channel URLs are retained as editorial source references. A public
- * channel URL is not an API endpoint and must never be scraped as if it were
- * an authorised feed. Only sources with a verified publisher RSS URL are
- * enabled for automated RSS discovery below.
+ * WhatsApp channel URLs are editorial source references, not public APIs.
+ * Only publisher RSS routes are polled automatically; never scrape WhatsApp
+ * Web or automate a personal WhatsApp account to read channel updates.
  */
 export const WHATSAPP_CHANNEL_SOURCES: NewsroomSource[] = [
   {
@@ -29,7 +28,19 @@ export const WHATSAPP_CHANNEL_SOURCES: NewsroomSource[] = [
     region: "International",
     ingestion: "meta_content_library_restricted",
     rssEnabled: false,
-    notes: "Use channel updates as story leads only when lawfully supplied through an authorised connector. Obtain written permission before any commercial RSS reuse or substantial reuse of NYT material.",
+    notes: "Use as a story lead only through an authorised connector. Obtain permission before commercial RSS reuse or substantial reuse of NYT material.",
+  },
+  {
+    id: "bbc-news-whatsapp",
+    name: "BBC News",
+    whatsappChannelUrl: "https://whatsapp.com/channel/0029Va7aTwe5vKAEyI4EIB2O",
+    whatsappChannelId: "0029Va7aTwe5vKAEyI4EIB2O",
+    desk: "world",
+    region: "International",
+    ingestion: "publisher_rss",
+    rssUrl: "https://feeds.bbci.co.uk/news/world/rss.xml",
+    rssEnabled: true,
+    notes: "BBC World RSS is the automated discovery route; the public WhatsApp URL is retained as the editorial source reference.",
   },
   {
     id: "tasty-food-recipes",
@@ -52,7 +63,7 @@ export const WHATSAPP_CHANNEL_SOURCES: NewsroomSource[] = [
     ingestion: "publisher_rss",
     rssUrl: "https://www.tuko.co.ke/?service=rss",
     rssEnabled: true,
-    notes: "WhatsApp channel retained as a source reference; the publisher RSS endpoint is the automated discovery route.",
+    notes: "Publisher RSS is the automated discovery route.",
   },
   {
     id: "bbc-football-whatsapp",
@@ -64,7 +75,7 @@ export const WHATSAPP_CHANNEL_SOURCES: NewsroomSource[] = [
     ingestion: "publisher_rss",
     rssUrl: "https://feeds.bbci.co.uk/sport/football/rss.xml",
     rssEnabled: true,
-    notes: "WhatsApp channel retained as a source reference; BBC Sport Football RSS is the automated discovery route.",
+    notes: "BBC Sport Football RSS is the automated discovery route.",
   },
   {
     id: "easy-cooking-tips",
