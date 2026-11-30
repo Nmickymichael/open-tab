@@ -5,7 +5,7 @@ export type NewsroomSource = {
   whatsappChannelId: string;
   desk: "world" | "kenya" | "sports" | "food" | "technology" | "entertainment";
   region: string;
-  ingestion: "meta_content_library_restricted" | "publisher_rss";
+  ingestion: "meta_content_library_restricted" | "publisher_rss" | "aggregated_rss";
   rssUrl?: string;
   rssEnabled: boolean;
   notes: string;
@@ -15,8 +15,8 @@ export type NewsroomSource = {
  * OPEN TAB source register.
  *
  * WhatsApp channel URLs are editorial source references, not public APIs.
- * Only publisher RSS routes are polled automatically; never scrape WhatsApp
- * Web or automate a personal WhatsApp account to read channel updates.
+ * Only documented publisher/aggregator RSS routes are polled automatically;
+ * never scrape WhatsApp Web or automate a personal WhatsApp account.
  */
 export const WHATSAPP_CHANNEL_SOURCES: NewsroomSource[] = [
   {
@@ -87,6 +87,77 @@ export const WHATSAPP_CHANNEL_SOURCES: NewsroomSource[] = [
     ingestion: "meta_content_library_restricted",
     rssEnabled: false,
     notes: "Cooking inspiration only. Verify food-safety advice and independently test recipe quantities and methods.",
+  },
+  {
+    id: "citizen-digital-whatsapp",
+    name: "Citizen Digital",
+    whatsappChannelUrl: "https://whatsapp.com/channel/0029VafKpB3CRs1jqkwciN2w",
+    whatsappChannelId: "0029VafKpB3CRs1jqkwciN2w",
+    desk: "kenya",
+    region: "Kenya & East Africa",
+    ingestion: "publisher_rss",
+    rssUrl: "https://citizen.digital/feed.xml",
+    rssEnabled: true,
+    notes: "Citizen Digital RSS is used for discovery. Verify sensitive claims against primary records and independent sources.",
+  },
+  {
+    id: "ap-news-whatsapp",
+    name: "Associated Press (AP News)",
+    whatsappChannelUrl: "https://whatsapp.com/channel/0029Va7Tv2j59PwNEyqGCi1y",
+    whatsappChannelId: "0029Va7Tv2j59PwNEyqGCi1y",
+    desk: "world",
+    region: "International",
+    ingestion: "publisher_rss",
+    rssUrl: "https://flipboard.com/@associatedpress/top-stories-u7govdf1z.rss",
+    rssEnabled: true,
+    notes: "AP's Associated Press Flipboard publisher feed is used for discovery; confirm the WhatsApp channel identity in-app before relying on it as an official channel.",
+  },
+  {
+    id: "reuters-whatsapp",
+    name: "Reuters",
+    whatsappChannelUrl: "https://whatsapp.com/channel/0029Va993qu5q08m6Tl6jP0U",
+    whatsappChannelId: "0029Va993qu5q08m6Tl6jP0U",
+    desk: "world",
+    region: "International",
+    ingestion: "aggregated_rss",
+    rssUrl: "https://news.google.com/rss/search?q=when:24h+site:reuters.com&ceid=US:en&hl=en-US&gl=US",
+    rssEnabled: true,
+    notes: "Google News site-filtered results are an aggregated discovery route, not a Reuters-owned feed. WhatsApp publisher identity remains unverified; corroborate independently.",
+  },
+  {
+    id: "al-jazeera-english-whatsapp",
+    name: "Al Jazeera English",
+    whatsappChannelUrl: "https://whatsapp.com/channel/0029Va6hGTmE50UjvzZI2g2Q",
+    whatsappChannelId: "0029Va6hGTmE50UjvzZI2g2Q",
+    desk: "world",
+    region: "International",
+    ingestion: "publisher_rss",
+    rssUrl: "https://www.aljazeera.com/xml/rss/all.xml",
+    rssEnabled: true,
+    notes: "Al Jazeera English RSS is used for discovery. Confirm the WhatsApp channel identity in-app before treating it as official.",
+  },
+  {
+    id: "the-verge-whatsapp",
+    name: "The Verge",
+    whatsappChannelUrl: "https://whatsapp.com/channel/0029Va6yFEkId7nEOdxynY0s",
+    whatsappChannelId: "0029Va6yFEkId7nEOdxynY0s",
+    desk: "technology",
+    region: "International",
+    ingestion: "publisher_rss",
+    rssUrl: "https://www.theverge.com/rss/index.xml",
+    rssEnabled: true,
+    notes: "The Verge RSS is used for technology and digital-culture discovery. Confirm the WhatsApp channel identity in-app before treating it as official.",
+  },
+  {
+    id: "the-star-kenya-whatsapp",
+    name: "The Star Kenya",
+    whatsappChannelUrl: "https://whatsapp.com/channel/0029Va2im5LBVJkyKvwsyt1s",
+    whatsappChannelId: "0029Va2im5LBVJkyKvwsyt1s",
+    desk: "kenya",
+    region: "Kenya & East Africa",
+    ingestion: "meta_content_library_restricted",
+    rssEnabled: false,
+    notes: "Added as a WhatsApp editorial reference. No verified RSS route is configured here; confirm channel identity in-app.",
   },
 ];
 
