@@ -6,23 +6,34 @@ The source register lives in `supabase/functions/_shared/newsroom-sources.ts`.
 
 | Channel | Editorial desk | Automated route |
 |---|---|---|
-| The New York Times | World | WhatsApp reference only; commercial RSS reuse requires permission |
+| The New York Times | World | WhatsApp reference only; commercial reuse requires permission |
+| BBC News | World | BBC World RSS |
 | TASTY FOOD RECIPES | Food & Living | WhatsApp reference only |
 | TUKO.co.ke | Kenya & East Africa | Publisher RSS |
 | BBC Football | Sports | BBC Sport Football RSS |
 | Easy Cooking Tips | Food & Living | WhatsApp reference only |
 
+## More sources researched for possible addition
+
+The following invite links were located in public channel directories or publisher-linked social posts. They are candidates for the registry, not yet approved or automatically ingested:
+
+- Citizen Digital: https://whatsapp.com/channel/0029VafKpB3CRs1jqkwciN2w
+- Associated Press (AP News): https://whatsapp.com/channel/0029Va7Tv2j59PwNEyqGCi1y
+- Reuters: https://whatsapp.com/channel/0029Va993qu5q08m6Tl6jP0U
+- Al Jazeera English: https://whatsapp.com/channel/0029Va6hGTmE50UjvzZI2g2Q
+- The Verge: https://whatsapp.com/channel/0029Va6yFEkId7nEOdxynY0s
+
+Before enabling any candidate, verify the destination in WhatsApp, confirm publisher identity and check for an official publisher RSS/API route. Third-party directory badges alone do not prove that a channel is controlled by the named publisher.
+
 ## Important WhatsApp limitation
 
-A public `whatsapp.com/channel/...` URL identifies a channel; it does not expose a supported, continuously pollable public-post API. Meta's documented Content Library API can retrieve channel updates using Meta Content Library IDs, but its documented workflow is within the Meta Content Library/Secure Research Environment and is not the ordinary WhatsApp Business Cloud API. It must not be assumed available to a normal production newsroom. See:
+A public `whatsapp.com/channel/...` URL identifies a channel; it does not expose a supported, continuously pollable public-post API. Meta's documented Content Library API is a restricted research workflow, not the ordinary WhatsApp Business Cloud API. Do not scrape WhatsApp Web, automate a personal account, or bypass access controls.
 
-- [Meta: WhatsApp channel update data](https://developers.facebook.com/documentation/meta-content-library/content-library-api/guides/wa-channel-update)
-- [Meta: Content Library API endpoints](https://developers.facebook.com/documentation/meta-content-library/content-library-api/guides/mcl-endpoints)
-
-Therefore, OPEN TAB stores all five channel references, but only uses verified publisher RSS endpoints for automated ingestion. Do not scrape WhatsApp Web, automate a personal WhatsApp account, or bypass channel access controls. If an authorised Meta Content Library integration becomes available to the publisher, it can be added behind a server-side connector.
+Only verified publisher RSS routes are polled automatically. Channel URLs are retained as editorial source references and manual story-lead references.
 
 ## Automated RSS routes currently enabled
 
+- BBC News: `https://feeds.bbci.co.uk/news/world/rss.xml`
 - TUKO.co.ke: `https://www.tuko.co.ke/?service=rss`
 - BBC Sport Football: `https://feeds.bbci.co.uk/sport/football/rss.xml`
 
@@ -30,12 +41,12 @@ These feeds provide discovery leads, not permission to republish publisher copy 
 
 ## Food & Living rules
 
-Food-channel posts are inspiration, not a source of text to copy. Recipes published by OPEN TAB must be independently written and checked for coherent ingredient quantities, method, timing, temperature, allergen notes where relevant, and food safety. If the evidence is insufficient to validate a recipe, do not auto-publish it.
+Food-channel posts are inspiration, not text to copy. Recipes published by OPEN TAB must be independently written and checked for coherent quantities, method, timing, temperature, allergen notes and food safety. If evidence is insufficient to validate a recipe, do not auto-publish it.
 
 ## Publishing gate
 
-The current writer function still saves generated articles with `status: "review"`. This source-network change does not silently switch it to public publication. Automatic publication must only be enabled after the backend can demonstrate source corroboration, duplicate detection, category resolution, and an auditable verification result. High-risk news (elections, conflict, crime, health, allegations) and unverified claims must remain out of automatic publication.
+The current writer function still saves articles with `status: "review"`. This source-network change does not silently switch to public publication. Automatic publication must only be enabled after the backend demonstrates source corroboration, duplicate detection, category resolution and an auditable verification result. High-risk news and unverified claims must remain out of automatic publication.
 
 ## Deployment notes
 
-The GitHub repository is connected, but the Supabase project referenced in the existing scheduled SQL was not visible in the currently connected Supabase account when this change was prepared. The source registry and code can be committed, but the Edge Function and cron job cannot be deployed or verified until the correct OPEN TAB Supabase project is accessible.
+The GitHub source branch and pull request are separate from production. Supabase deployment and cron verification still require access to the correct OPEN TAB Supabase project.
