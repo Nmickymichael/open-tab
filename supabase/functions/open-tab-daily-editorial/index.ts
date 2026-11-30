@@ -89,7 +89,7 @@ Deno.serve(async(req:Request)=>{
  const verified=await fetch(url+"/rest/v1/rpc/verify_open_tab_cron_secret",{method:"POST",headers:{apikey:key,Authorization:"Bearer "+key,"Content-Type":"application/json"},body:JSON.stringify({p_secret:supplied})});
  if(!verified.ok||(await verified.json())!==true)return reply({error:"Unauthorized"},401);
  let task="discover";try{task=String((await req.json())?.task??"discover")}catch{}
- if(task==="discover"){EdgeRuntime.waitUntil(discover(url,key).catch(e=>console.error("Daily discovery failed",e)));return reply({accepted:true,task},202)}
- if(task==="health"){EdgeRuntime.waitUntil(health(url,key).catch(e=>console.error("Publisher health failed",e)));return reply({accepted:true,task},202)}
+ if(task==="discover"){await discover(url,key);return reply({ok:true,task},200)}
+ if(task==="health"){await health(url,key);return reply({ok:true,task},200)}
  return reply({error:"Unknown task"},400);
 });
