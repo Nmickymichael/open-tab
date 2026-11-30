@@ -219,10 +219,12 @@ async function generateArticle(apiKey: string, lead: any, material: string): Pro
   return {...grounded.data,grounded_sources:grounded.sources};
 }
 
-async function runWriter(url: string, serviceKey: string, geminiKey: string) {
+async function runWriter(url: string, serviceKey: string, geminiKey: string, requestedLeadId?: string) {
   const headers = { apikey: serviceKey, Authorization: "Bearer " + serviceKey, "Content-Type": "application/json" };
   const query = new URL(url + "/rest/v1/editorial_story_leads");
-  query.search = new URLSearchParams({ select: "id,headline,source_name,source_url,source_published_at,region,status", status: "eq.new", source_published_at: "gte." + new Date(Date.now() - 36 * 60 * 60 * 1000).toISOString(), order: "source_published_at.desc", limit: "1" }).toString();
+  const leadParams=new URLSearchParams({select:"id,headline,source_name,source_url,source_published_at,region,status",status:"eq.new",source_published_at:"gte."+new Date(Date.now()-36*60*60*1000).toISOString(),order:"source_published_at.desc",limit:"1"});
+  if(requestedLeadId)leadParams.set("id","eq."+requestedLeadId);
+  query.search=leadParams.toString();
   const leadResponse = await fetch(query, { headers });
   if (!leadResponse.ok) throw new Error("Could not load editorial leads: " + leadResponse.status);
   const leads = await leadResponse.json();
@@ -301,9 +303,9 @@ Deno.serve(async (req: Request) => {
   const geminiKey = Deno.env.get("GEMINI_API_KEY");
   if (!geminiKey) return reply({ error: "GEMINI_API_KEY is not configured in Supabase Edge Function secrets" }, 503);
   try {
-    let task = "write";
-    try { task = String((await req.json())?.task ?? "write"); } catch {}
-    const result = task === "write" ? await runWriter(url,serviceKey,geminiKey) : task === "backfill" ? await verifyBacklog(url,serviceKey,geminiKey) : null;
+    let task = "write", requestedLeadId = "";
+    try { const body=await req.json(); task=String(body?.task??"write"); requestedLeadId=String(body?.lead_id??""); } catch {}
+    const result = task === "write" ? await runWriter(url,serviceKey,geminiKey,requestedLeadId||undefined) : null;
     if (!result) return reply({error:"Unknown task"},400);
     return reply({ok:true,task,...result});
   } catch (error) {
