@@ -123,7 +123,15 @@ function headlineOverlap(a:string,b:string):{common:number;score:number} {
   return {common,score:common/Math.max(1,Math.min(x.size,y.size))};
 }
 function publisherHost(value:string):string { return hostOf(value).replace(/^amp\./,""); }
-function isSyndicatedCredit(value:string):boolean { return /\b(AP|Associated Press|Reuters|AFP)\b/i.test(String(value||"")); }
+function publisherGroup(host:string):string {
+  if(/(^|\.)bbc\.(co\.uk|com)$|(^|\.)bbci\.co\.uk$/.test(host))return "bbc";
+  if(/(^|\.)theguardian\.(com|co\.uk)$/.test(host))return "guardian";
+  if(/(^|\.)dw\.(com|de)$/.test(host))return "dw";
+  if(/(^|\.)aljazeera\.(com|net)$/.test(host))return "aljazeera";
+  if(/(^|\.)abc\.net\.au$/.test(host))return "abc-au";
+  return host;
+}
+function isSyndicatedCredit(value:string):boolean { return /^\s*©|\b(AP|Associated Press|Reuters|AFP)\b/i.test(String(value||"")); }
 async function independentCorroboration(url:string,serviceKey:string,lead:any):Promise<Array<{title:string,url:string}>> {
   const cutoff=new Date(Date.now()-36*60*60*1000).toISOString();
   const u=new URL(url+"/rest/v1/editorial_story_leads");
