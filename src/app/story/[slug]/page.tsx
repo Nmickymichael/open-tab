@@ -134,10 +134,12 @@ export default async function StoryPage({ params }: StoryParams) {
           </p>
         </section>
       )}
-      <figure className="mt-9">
-        <FeedImage src={typeof story.cover_image === "string" ? story.cover_image : null} alt={story.cover_image_alt || story.title} />
-        {story.cover_image && (story.cover_image_alt || story.cover_image_credit || story.cover_image_source || story.cover_image_license) ? <figcaption className="muted mt-2 text-xs">{story.cover_image_alt || ""}{story.cover_image_credit ? <span>{story.cover_image_alt ? " · " : ""}Photo: {story.cover_image_credit}</span> : null}{story.cover_image_source ? <span> · <a className="underline" href={story.cover_image_source} target="_blank" rel="noopener noreferrer">Image source</a></span> : null}{story.cover_image_license ? <span> · {story.cover_image_license_url ? <a className="underline" href={story.cover_image_license_url} target="_blank" rel="noopener noreferrer">{story.cover_image_license}</a> : story.cover_image_license}</span> : null}</figcaption> : null}
-      </figure>
+      {story.cover_image ? (
+        <figure className="mt-9">
+          <FeedImage src={typeof story.cover_image === "string" ? story.cover_image : null} alt={story.cover_image_alt || story.title} />
+          {story.cover_image && (story.cover_image_alt || story.cover_image_credit || story.cover_image_source || story.cover_image_license) ? <figcaption className="muted mt-2 text-xs">{story.cover_image_alt || ""}{story.cover_image_credit ? <span>{story.cover_image_alt ? " · " : ""}Photo: {story.cover_image_credit}</span> : null}{story.cover_image_source ? <span> · <a className="underline" href={story.cover_image_source} target="_blank" rel="noopener noreferrer">Image source</a></span> : null}{story.cover_image_license ? <span> · {story.cover_image_license_url ? <a className="underline" href={story.cover_image_license_url} target="_blank" rel="noopener noreferrer">{story.cover_image_license}</a> : story.cover_image_license}</span> : null}</figcaption> : null}
+        </figure>
+      ) : null}
       {(story.source_url || story.source_platform) && <aside className="mt-8 border-y border-neutral-300 py-4"><div className="eyebrow">ORIGINAL SOURCE</div><p className="mt-2 text-sm">{story.source_platform || "Source"}{story.source_url ? <> · <a className="accent underline" href={story.source_url} target="_blank" rel="noopener noreferrer">View original reporting / post ↗</a></> : null}</p></aside>}
       <div className="article-content mt-10 max-w-none">
         <ReactMarkdown remarkPlugins={[remarkGfm]}>{story.content || ""}</ReactMarkdown>
